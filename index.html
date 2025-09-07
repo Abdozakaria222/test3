@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقويم المهام</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+        
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 8px;
+        }
+        
+        input, textarea {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        button {
+            padding: 12px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .day {
+            border: 1px solid #ddd;
+            padding: 10px;
+            min-height: 120px;
+            border-radius: 5px;
+            background-color: white;
+        }
+        
+        .day-header {
+            font-weight: bold;
+            text-align: center;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .task {
+            background-color: #e8f4fc;
+            padding: 8px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+            position: relative;
+        }
+        
+        .delete-btn {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #7f8c8d;
+        }
+        
+        @media (max-width: 768px) {
+            .calendar {
+                grid-template-columns: repeat(1, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>تقويم المهام</h1>
+        
+        <div class="input-section">
+            <textarea id="taskInput" placeholder="اكتب المهمة التي تريد إضافتها..."></textarea>
+            <input type="date" id="taskDate">
+            <button onclick="addTask()">إضافة إلى التقويم</button>
+        </div>
+        
+        <div id="calendarView" class="calendar">
+            <!-- سيتم عرض التقويم هنا ديناميكيًا -->
+            <div class="empty-state">لم تقم بإضافة أي مهام بعد. اكتب مهمة above وحدد تاريخها ثم انقر إضافة.</div>
+        </div>
+    </div>
+
+    <script>
+        // مصفوفة لتخزين المهام
+        let tasks = [];
+        
+        // عند تحميل الصفحة، جلب المهام من localStorage
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTasks = localStorage.getItem('calendarTasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+                renderCalendar();
+            }
+        });
+        
+        // دالة لإضافة مهمة جديدة
+        function addTask() {
+            const taskText = document.getElementById('taskInput').value;
+            const taskDate = document.getElementById('taskDate').value;
+            
+            if (taskText && taskDate) {
+                // إضافة المهمة إلى المصفوفة
+                tasks.push({
+                    id: Date.now(), // معرف فريد للمهمة
+                    text: taskText,
+                    date: taskDate
+                });
+                
+                // حفظ المهام في localStorage
+                saveTasks();
+                
+                // إعادة عرض التقويم
+                renderCalendar();
+                
+                // مسح الحقول
+                document.getElementById('taskInput').value = '';
+                document.getElementById('taskDate').value = '';
+            } else {
+                alert('يرجى كتابة المهمة وتحديد التاريخ');
+            }
+        }
+        
+        // دالة لحذف مهمة
+        function deleteTask(taskId) {
+            tasks = tasks.filter(task => task.id !== taskId);
+            saveTasks();
+            renderCalendar();
+        }
+        
+        // دالة لحفظ المهام في localStorage
+        function saveTasks() {
+            localStorage.setItem('calendarTasks', JSON.stringify(tasks));
+        }
+        
+        // دالة لعرض التقويم والمهام
+        function renderCalendar() {
+            const calendarView = document.getElementById('calendarView');
+            calendarView.innerHTML = '';
+            
+            if (tasks.length === 0) {
+                calendarView.innerHTML = '<div class="empty-state">لم تقم بإضافة أي مهام بعد. اكتب مهمة above وحدد تاريخها ثم انقر إضافة.</div>';
+                return;
+            }
+            
+            // تجميع المهام حسب التاريخ
+            const tasksByDate = {};
+            tasks.forEach(task => {
+                if (!tasksByDate[task.date]) {
+                    tasksByDate[task.date] = [];
+                }
+                tasksByDate[task.date].push(task);
+            });
+            
+            // عرض المهام في التقويم
+            Object.keys(tasksByDate).sort().forEach(date => {
+                const dateTasks = tasksByDate[date];
+                const dateObj = new Date(date);
+                const dayName = dateObj.toLocaleDateString('ar-SA', { weekday: 'long' });
+                
+                const dayElement = document.createElement('div');
+                dayElement.className = 'day';
+                dayElement.innerHTML = `
+                    <div class="day-header">${date} - ${dayName}</div>
+                `;
+                
+                dateTasks.forEach(task => {
+                    const taskElement = document.createElement('div');
+                    taskElement.className = 'task';
+                    taskElement.innerHTML = `
+                        <button class="delete-btn" onclick="deleteTask(${task.id})">x</button>
+                        ${task.text}
+                    `;
+                    dayElement.appendChild(taskElement);
+                });
+                
+                calendarView.appendChild(dayElement);
+            });
+        }
+        
+        // إضافة المهمة تلقائياً عند الضغط على Enter في حقل النص
+        document.getElementById('taskInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addTask();
+            }
+        });
+    </script>
+</body>
+</html>
